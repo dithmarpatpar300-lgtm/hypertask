@@ -34,8 +34,12 @@ function Invoke-Cargo {
     $out = Join-Path $lab "cargo-$tag.out.txt"
     $err = Join-Path $lab "cargo-$tag.err.txt"
     $argsLine = ($Arguments | ForEach-Object { '"' + $_ + '"' }) -join ' '
-    $p = Start-Process -FilePath 'cargo' -ArgumentList $argsLine -PassThru -NoNewWindow `
-        -RedirectStandardOutput $out -RedirectStandardError $err
+    # Por cmd con archivo de código de salida: en PowerShell 5.1, Start-Process no entrega
+    # $p.ExitCode (queda vacío con el proceso ya salido; comprobado el 2026-12-20).
+    $exitFile = Join-Path $lab "cargo-$tag.exit.txt"
+    # Ojo: !ERRORLEVEL! con /v:on (con %ERRORLEVEL% se expandiría antes de correr cargo).
+    $cmdLine = "cargo $argsLine > `"$out`" 2> `"$err`" & echo !ERRORLEVEL! > `"$exitFile`""
+    $p = Start-Process -FilePath 'cmd.exe' -ArgumentList "/v:on /c $cmdLine" -PassThru -NoNewWindow
     try {
         Wait-Process -Id $p.Id -Timeout $Seconds -ErrorAction Stop
     } catch {
@@ -49,9 +53,8 @@ function Invoke-Cargo {
     # Write-Host y no la salida de la función: el único retorno capturado es el código.
     if (Test-Path $out) { Get-Content $out | ForEach-Object { Write-Host $_ } }
     if (Test-Path $err) { Get-Content $err | ForEach-Object { Write-Host $_ } }
-    $p.Refresh()
-    if ($null -eq $p.ExitCode) { $p.WaitForExit() }
-    return $p.ExitCode
+    if (Test-Path $exitFile) { return [int](Get-Content $exitFile -Raw).Trim() }
+    return 1
 }
 
 $extra = @()
@@ -63,7 +66,7 @@ $fail = 0
 if (-not $Offline) {
     Write-Output '== cargo fetch --locked (tope 180 s) =='
     $fetchSecs = [Math]::Min($TimeoutSec, 180)
-    $rc = Invoke-Cargo -Arguments (@('fetch', '--locked') + $extra) -Seconds $fetchSecs
+    $rc = @(Invoke-Cargo -Arguments (@('fetch', '--locked') + $extra) -Seconds $fetchSecs)[-1]
     if ($rc -ne 0) {
         Write-Output "RESULTADO: FALLA (fetch no terminó en $fetchSecs s o falló; revisa la red o corre con -Offline si las dependencias ya están en caché)"
         exit 1
@@ -73,12 +76,12 @@ if (-not $Offline) {
 # 2) Clippy y tests, cada uno con su tope.
 if (-not $SoloTests) {
     Write-Output "== cargo clippy --all-targets --locked -D warnings (tope $TimeoutSec s) =="
-    $rc = Invoke-Cargo -Arguments (@('clippy', '--all-targets', '--locked') + $extra + @('--', '-D', 'warnings')) -Seconds $TimeoutSec
+    $rc = @(Invoke-Cargo -Arguments (@('clippy', '--all-targets', '--locked') + $extra + @('--', '-D', 'warnings')) -Seconds $TimeoutSec)[-1]
     if ($rc -ne 0) { $fail = 1 }
 }
 if (-not $SoloClippy) {
     Write-Output "== cargo test --locked (tope $TimeoutSec s) =="
-    $rc = Invoke-Cargo -Arguments (@('test', '--locked') + $extra) -Seconds $TimeoutSec
+    $rc = @(Invoke-Cargo -Arguments (@('test', '--locked') + $extra) -Seconds $TimeoutSec)[-1]
     if ($rc -ne 0) { $fail = 1 }
 }
 

@@ -80,7 +80,15 @@ struct Panel {
     fmt: fn(f32) -> String,
     /// The device's own name under the label ("AMD Ryzen 5 5600G", "Ethernet"), as Task Manager heads its charts.
     subtitle: Option<String>,
-    details: Vec<String>,
+    /// A quieter second line under the subtitle with the figures the overview chart's number leaves out
+    /// (CPU/MHz, disk rates, network direction); `None` for Memory/Gpu and while the data is not there.
+    subline: Option<String>,
+    /// A health pill next to the label, text and its colour: only a disk whose drive reports its health gets one.
+    badge: Option<(String, Hsla)>,
+    /// Live figures from the snapshot and hardware facts from HWInfo, kept apart so the opened panel can
+    /// column them. Memory/Gpu still render them joined in one wrapped row, as before.
+    live_details: Vec<String>,
+    hw_details: Vec<String>,
 }
 
 pub(crate) fn subtitle(device: Device, hw: &Hardware) -> Option<String> {
@@ -204,6 +212,88 @@ pub(crate) fn details(device: Device, snap: &Snapshot) -> Vec<String> {
     }
 }
 
+/// Joins the parts a subline actually has; an absent figure is left out rather than shown as an invented
+/// zero, the same honesty the collector keeps when a counter cannot be computed yet.
+fn join_subline(parts: Vec<Option<String>>) -> Option<String> {
+    let parts: Vec<String> = parts.into_iter().flatten().collect();
+    (!parts.is_empty()).then(|| parts.join(" · "))
+}
+
+/// First letter lower-case, so a label written for a details row ("Read speed") sits quietly in a subline.
+fn lower_first(s: &str) -> String {
+    let mut chars = s.chars();
+    match chars.next() {
+        Some(first) => first.to_lowercase().collect::<String>() + chars.as_str(),
+        None => String::new(),
+    }
+}
+
+/// The CPU overview subline: current speed (when the counter has one), Processes and Threads. The caller
+/// passes `None` for the whole line while there is no snapshot; threads is `u32` because that is Snapshot's.
+fn cpu_subline(mhz: Option<u32>, procs: usize, threads: u32) -> Option<String> {
+    join_subline(vec![
+        mhz.map(format::ghz),
+        Some(text::processes_count(procs)),
+        Some(text::threads_count(&threads.to_string())),
+    ])
+}
+
+/// The disk overview subline from the snapshot's load for that disk (the caller finds it by number and
+/// yields no line at all when the snapshot has none): kind, read/write rates and average response.
+fn disk_subline(kind: Option<&str>, read_bps: u64, write_bps: u64, response_ms: f32) -> Option<String> {
+    join_subline(vec![
+        kind.map(str::to_string),
+        Some(format!("{} {}", lower_first(text::read_speed()), format::rate(read_bps))),
+        Some(format!("{} {}", lower_first(text::write_speed()), format::rate(write_bps))),
+        Some(text::milliseconds(response_ms)),
+    ])
+}
+
+/// The network overview subline: received and sent (bytes per second times eight, as in `details`), each
+/// left out while its counter is missing, then the negotiated link speed from the hardware facts.
+fn network_subline(received_bps: Option<u64>, sent_bps: Option<u64>, link_bps: Option<u64>) -> Option<String> {
+    join_subline(vec![
+        received_bps.map(|b| format!("{} {}", text::net_received(), format::bits(b.saturating_mul(8)))),
+        sent_bps.map(|b| format!("{} {}", text::net_sent(), format::bits(b.saturating_mul(8)))),
+        link_bps.map(|b| format!("{} {}", text::link_speed(), format::bits(b))),
+    ])
+}
+
+/// The disk health pill's text and colour. The colours come in from the Look (the disk metric colour and
+/// the palette's danger) so this stays a pure, testable mapping; `None` failing means the drive reported
+/// nothing, so the panel shows no pill instead of guessing Healthy.
+fn disk_badge(failing: Option<bool>, healthy: Hsla, danger: Hsla) -> Option<(String, Hsla)> {
+    match failing {
+        Some(true) => Some((text::disk_failing().to_string(), danger)),
+        Some(false) => Some((text::disk_healthy().to_string(), healthy)),
+        None => None,
+    }
+}
+
+/// The overview subline for the devices this round covers; Memory and GPU keep their single figure.
+fn subline(device: Device, snap: Option<&Snapshot>, hw: Option<&Hardware>) -> Option<String> {
+    match device {
+        Device::Cpu => snap.and_then(|s| cpu_subline(s.devices.cpu_mhz, s.procs.len(), s.threads)),
+        Device::Disk(n) => {
+            let load = snap?
+                .devices
+                .disks
+                .iter()
+                .find(|disk| disk.number == n)?;
+            let kind = hw
+                .and_then(|hw| hw.disks.iter().find(|disk| disk.number == n))
+                .and_then(|disk| disk.kind.as_deref());
+            disk_subline(kind, load.read_bps, load.write_bps, load.response_ms)
+        }
+        Device::Network => network_subline(
+            snap.and_then(|s| s.devices.net_rx_bps),
+            snap.and_then(|s| s.devices.net_tx_bps),
+            hw.and_then(|hw| hw.network.as_ref()).and_then(|net| net.link_speed),
+        ),
+        Device::Memory | Device::Gpu => None,
+    }
+}
+
 fn panels(s: &PerfState, look: &Look) -> Vec<Panel> {
     devices(s.snap)
     .into_iter()
@@ -231,11 +321,20 @@ fn panels(s: &PerfState, look: &Look) -> Vec<Panel> {
             cache: s.caches.get(&device).cloned().unwrap_or_default(),
             fmt: r.fmt,
             subtitle: s.hardware.and_then(|hw| subtitle(device, hw)),
-            details: {
-                let mut d = s.snap.map(|snap| details(device, snap)).unwrap_or_default();
-                d.extend(s.hardware.map(|hw| hardware_details(device, hw)).unwrap_or_default());
-                d
+            subline: subline(device, s.snap, s.hardware),
+            badge: match device {
+                Device::Disk(n) => disk_badge(
+                    s.hardware
+                        .and_then(|hw| hw.disks.iter().find(|disk| disk.number == n))
+                        .and_then(|disk| disk.health.as_ref())
+                        .and_then(|health| health.failing),
+                    look.metrics.disk,
+                    look.palette.danger,
+                ),
+                _ => None,
             },
+            live_details: s.snap.map(|snap| details(device, snap)).unwrap_or_default(),
+            hw_details: s.hardware.map(|hw| hardware_details(device, hw)).unwrap_or_default(),
         }
     })
     .collect()
@@ -377,6 +476,48 @@ fn panel(p: Panel, expanded: bool, s: &PerfState, look: &Look, cx: &mut Context<
             })
             .into_any_element(),
     };
+    // CPU, Disk and Network open in two columns — live figures apart from hardware facts, one line each —
+    // because the two change at different rhythms; Memory and GPU keep the joined wrapped row they had.
+    let structured = matches!(device, Device::Cpu | Device::Disk(_) | Device::Network);
+    let details_el = if expanded && (!p.live_details.is_empty() || !p.hw_details.is_empty()) {
+        if structured {
+            let column = |lines: &[String]| {
+                v_flex()
+                    .gap_1()
+                    .children(
+                        lines
+                            .iter()
+                            .cloned()
+                            .map(|line| div().text_sm().text_color(pal.text_secondary).child(line)),
+                    )
+                    .into_any_element()
+            };
+            Some(
+                h_flex()
+                    .flex_wrap()
+                    .gap_x_6()
+                    .gap_y_1()
+                    .text_sm()
+                    .text_color(pal.text_secondary)
+                    .when(!p.live_details.is_empty(), |el| el.child(column(&p.live_details)))
+                    .when(!p.hw_details.is_empty(), |el| el.child(column(&p.hw_details)))
+                    .into_any_element(),
+            )
+        } else {
+            Some(
+                h_flex()
+                    .flex_wrap()
+                    .gap_x_6()
+                    .gap_y_1()
+                    .text_sm()
+                    .text_color(pal.text_secondary)
+                    .children(p.live_details.iter().chain(&p.hw_details).cloned())
+                    .into_any_element(),
+            )
+        }
+    } else {
+        None
+    };
     v_flex()
         .id(("perf-panel", device.id()))
         .gap_2()
@@ -399,25 +540,34 @@ fn panel(p: Panel, expanded: bool, s: &PerfState, look: &Look, cx: &mut Context<
                 .child(
                     v_flex()
                         .min_w_0()
-                        .child(div().text_xs().text_color(pal.text_secondary).child(p.label.to_uppercase()))
+                        .child(
+                            h_flex()
+                                .items_center()
+                                .gap_2()
+                                .child(div().text_xs().text_color(pal.text_secondary).child(p.label.to_uppercase()))
+                                .when_some(p.badge, |el, (badge_text, badge_color)| {
+                                    el.child(
+                                        div()
+                                            .text_xs()
+                                            .px_2()
+                                            .rounded_full()
+                                            .bg(badge_color.opacity(0.2))
+                                            .text_color(badge_color)
+                                            .child(badge_text),
+                                    )
+                                }),
+                        )
                         .when_some(p.subtitle, |el, name| {
                             el.child(div().text_sm().text_color(pal.text).truncate().child(name))
+                        })
+                        .when_some(p.subline, |el, line| {
+                            el.child(div().text_xs().text_color(pal.text_tertiary).truncate().child(line))
                         }),
                 )
                 .child(div().text_2xl().text_color(value_color).child(p.value)),
         )
         .child(body)
-        .when(expanded && !p.details.is_empty(), |el| {
-            el.child(
-                h_flex()
-                    .flex_wrap()
-                    .gap_x_6()
-                    .gap_y_1()
-                    .text_sm()
-                    .text_color(pal.text_secondary)
-                    .children(p.details),
-            )
-        })
+        .when_some(details_el, |el, details| el.child(details))
         .on_click(cx.listener(move |this, _, window, cx| this.toggle_panel(device, window, cx)))
         .into_any_element()
 }
@@ -459,7 +609,7 @@ pub fn render(
 
 #[cfg(test)]
 mod tests {
-    use super::{PANEL_WIDTH_PX, RETAINED, decimated, padded};
+    use super::{PANEL_WIDTH_PX, RETAINED, cpu_subline, decimated, disk_badge, disk_subline, network_subline, padded};
     use crate::history::POINTS;
 
     #[test]
@@ -526,5 +676,50 @@ mod tests {
         let bucket_of = |drawn: &[f32]| drawn.iter().position(|v| *v == 500.0).unwrap();
         assert_eq!(bucket_of(&before), bucket_of(&after), "the spike's bucket moved");
         assert_eq!(before.len(), after.len());
+    }
+
+    #[test]
+    fn cpu_subline_carries_the_current_speed_when_it_has_one() {
+        assert_eq!(
+            cpu_subline(Some(3410), 270, 1234),
+            Some("3.41 GHz · Processes: 270 · Threads: 1234".to_string())
+        );
+    }
+
+    #[test]
+    fn cpu_subline_omits_the_speed_until_the_counter_has_one() {
+        assert_eq!(cpu_subline(None, 12, 34), Some("Processes: 12 · Threads: 34".to_string()));
+    }
+
+    #[test]
+    fn disk_subline_carries_kind_rates_and_response() {
+        assert_eq!(
+            disk_subline(Some("SSD"), 3 * 1024 * 1024, 0, 1.4),
+            Some("SSD · read speed 3.0 MB/s · write speed 0 MB/s · 1.4 ms".to_string())
+        );
+        assert_eq!(
+            disk_subline(None, 3 * 1024 * 1024, 0, 1.4),
+            Some("read speed 3.0 MB/s · write speed 0 MB/s · 1.4 ms".to_string())
+        );
+    }
+
+    #[test]
+    fn network_subline_omits_whichever_figures_are_missing() {
+        assert_eq!(
+            network_subline(Some(1_000_000), Some(500_000), Some(1_000_000_000)),
+            Some("Received 8.0 Mbps · Sent 4.0 Mbps · Link speed 1.0 Gbps".to_string())
+        );
+        assert_eq!(network_subline(None, Some(500_000), None), Some("Sent 4.0 Mbps".to_string()));
+        assert_eq!(network_subline(None, None, None), None);
+    }
+
+    #[test]
+    fn disk_badge_says_healthy_failing_or_nothing() {
+        use crate::look::palette::hex;
+
+        let (healthy, danger) = (hex(0x1f9d63), hex(0xC42B1C));
+        assert_eq!(disk_badge(Some(false), healthy, danger), Some(("Healthy".to_string(), healthy)));
+        assert_eq!(disk_badge(Some(true), healthy, danger), Some(("Failing".to_string(), danger)));
+        assert_eq!(disk_badge(None, healthy, danger), None);
     }
 }

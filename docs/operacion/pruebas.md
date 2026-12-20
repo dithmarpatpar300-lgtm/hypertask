@@ -20,6 +20,8 @@ cargo build --release                 # el binario: target\release\hypertask.exe
 cargo run -- --lang en                # probar en ventana (con config aislada puesta: §3)
 ```
 
+**Toolchain (2026-12-20):** la dependencia `rf-gpui` usa features inestables y **exige nightly** (`rustup toolchain install nightly --profile minimal` + `rustup component add --toolchain nightly clippy`); con stable (1.97/1.99) no compila ni el código sin tocar. Usar siempre `$env:RUSTUP_TOOLCHAIN='nightly-x86_64-pc-windows-msvc'` al correr el script.
+
 **Anti-cuelgue (obligatorio usar el script, no cargo a pelo):** cada llamada a cargo corre con tope (`-TimeoutSec`, 600 por omisión; el `fetch` inicial con 180 s) y al pasarlo se mata el árbol de procesos completo. Un fetch de red colgado dejó la batería 40+ minutos sin avanzar el 2026-12-20; con el tope, se corta solo, dice `TIMEOUT` y sale con fallo. Por eso el script pone además `CARGO_HTTP_TIMEOUT`, límite de velocidad baja y un solo reintento de red.
 
 ## 3. Probar en ventana, siempre aislado

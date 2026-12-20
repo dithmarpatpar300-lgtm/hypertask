@@ -15,9 +15,12 @@ La batería heredada de upstream (CI la corre igual): `cargo clippy --all-target
 scripts\probar.ps1                    # clippy + tests, con config aislada del laboratorio
 scripts\probar.ps1 -SoloTests         # solo cargo test --locked
 scripts\probar.ps1 -SoloClippy        # solo clippy -D warnings
+scripts\probar.ps1 -Offline           # sin red: falla rápido si falta una dependencia en caché
 cargo build --release                 # el binario: target\release\hypertask.exe
 cargo run -- --lang en                # probar en ventana (con config aislada puesta: §3)
 ```
+
+**Anti-cuelgue (obligatorio usar el script, no cargo a pelo):** cada llamada a cargo corre con tope (`-TimeoutSec`, 600 por omisión; el `fetch` inicial con 180 s) y al pasarlo se mata el árbol de procesos completo. Un fetch de red colgado dejó la batería 40+ minutos sin avanzar el 2026-12-20; con el tope, se corta solo, dice `TIMEOUT` y sale con fallo. Por eso el script pone además `CARGO_HTTP_TIMEOUT`, límite de velocidad baja y un solo reintento de red.
 
 ## 3. Probar en ventana, siempre aislado
 

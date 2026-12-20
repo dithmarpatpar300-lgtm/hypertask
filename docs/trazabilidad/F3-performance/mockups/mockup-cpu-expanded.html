@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Mockup B — CPU expandido</title>
+<style>
+*{box-sizing:border-box;margin:0}body{background:#0c0c0e;font-family:Segoe UI,Inter,Arial,sans-serif;color:#e8e8ea;width:1280px;height:800px;overflow:hidden}
+.win{background:#141416;height:100%;display:flex;flex-direction:column}
+.titlebar{height:38px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid #232428;font-size:14px;font-weight:600}
+.titlebar .sp{flex:1}.wbtn{color:#9a9aa2;font-size:13px}
+.body{flex:1;display:flex;min-height:0}
+.rail{width:190px;border-right:1px solid #232428;padding:14px 10px;display:flex;flex-direction:column;gap:4px}
+.rail .it{padding:9px 12px;border-radius:8px;color:#c9c9cf;font-size:14px}
+.rail .it.sel{background:#22232a;color:#fff;box-shadow:inset 3px 0 0 #ff6a1a}
+main{flex:1;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.head{display:flex;justify-content:space-between;align-items:flex-end}
+.k{font-size:11px;letter-spacing:.08em;color:#9a9aa2;text-transform:uppercase}
+h1{font-size:19px;font-weight:600;margin-top:4px}
+.big{font-size:34px;font-weight:600;color:#5aa9ff}
+.pills{display:flex;gap:6px}
+.pill{font-size:12px;padding:5px 12px;border-radius:16px;border:1px solid #33353d;color:#9a9aa2}
+.pill.sel{background:#2a4a73;color:#fff;border-color:#2a4a73}
+.cols{flex:1;display:flex;gap:14px;min-height:0}
+.chartcard{flex:1;background:#191a1f;border:1px solid #26282e;border-radius:10px;padding:14px;display:flex;flex-direction:column}
+svg{width:100%;flex:1;min-height:0}
+.cores{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:10px}
+.core{background:#141418;border:1px solid #26282e;border-radius:8px;padding:6px 8px}
+.core .cl{font-size:10px;color:#8f8f98}.core .cv{font-size:12px;color:#5aa9ff;float:right}
+.side{width:280px;background:#191a1f;border:1px solid #26282e;border-radius:10px;padding:14px 16px}
+.side h2{font-size:12px;letter-spacing:.08em;color:#9a9aa2;text-transform:uppercase;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #222328;font-size:13px}
+.row span:first-child{color:#9a9aa2}.row b{font-weight:600}
+.statusbar{height:26px;border-top:1px solid #232428;display:flex;align-items:center;padding:0 12px;font-size:11.5px;color:#9a9aa2;gap:22px}
+.statusbar .sp{flex:1}
+</style></head><body><div class="win">
+<div class="titlebar"><span style="color:#ff6a1a">▣</span> hypertask <span class="sp"></span><span class="wbtn">▢ ▣ 🛡 — ▢ ✕</span></div>
+<div class="body">
+<nav class="rail"><div class="it">⌁ Processes</div><div class="it sel">◔ Performance</div><div class="it">🚀 Startup apps</div><div class="it">▦ Services</div><div class="it">⛓ Connections</div><div class="it">🌡 Sensors</div></nav>
+<main>
+<div class="head"><div><div class="k">CPU</div><h1>12th Gen Intel(R) Core(TM) i5-12400F</h1></div><div class="big">4.9%</div></div>
+<div class="cols">
+<section class="chartcard">
+<div class="pills"><span class="pill sel">1 minute</span><span class="pill">1 hour</span></div>
+<svg viewBox="0 0 640 300" preserveAspectRatio="none">
+<g stroke="#26282e"><path d="M0 60H640M0 120H640M0 180H640M0 240H640"/></g>
+<g fill="#8f8f98" font-size="12"><text x="6" y="52">100%</text><text x="6" y="112">75%</text><text x="6" y="172">50%</text><text x="6" y="232">25%</text></g>
+<path d="M20,270 L90,262 L140,238 L190,258 L240,244 L300,256 L340,248 L400,236 L450,252 L510,246 L560,254 L620,250 L640,252 L640,300 L20,300 Z" fill="#5aa9ff1f"/>
+<path d="M20,270 L90,262 L140,238 L190,258 L240,244 L300,256 L340,248 L400,236 L450,252 L510,246 L560,254 L620,250 L640,252" fill="none" stroke="#5aa9ff" stroke-width="2.5"/>
+</svg>
+<div class="cores">
+<div class="core"><span class="cl">Core 0</span><span class="cv">6%</span><svg viewBox="0 0 120 26" preserveAspectRatio="none"><path d="M0,22 L30,18 L60,12 L90,19 L120,17" fill="none" stroke="#5aa9ff" stroke-width="1.6"/></svg></div>
+<div class="core"><span class="cl">Core 1</span><span class="cv">3%</span><svg viewBox="0 0 120 26" preserveAspectRatio="none"><path d="M0,23 L30,20 L60,17 L90,21 L120,20" fill="none" stroke="#5aa9ff" stroke-width="1.6"/></svg></div>
+<div class="core"><span class="cl">Core 2</span><span class="cv">8%</span><svg viewBox="0 0 120 26" preserveAspectRatio="none"><path d="M0,20 L30,10 L60,18 L90,14 L120,19" fill="none" stroke="#5aa9ff" stroke-width="1.6"/></svg></div>
+<div class="core"><span class="cl">Core 3</span><span class="cv">2%</span><svg viewBox="0 0 120 26" preserveAspectRatio="none"><path d="M0,24 L30,22 L60,20 L90,23 L120,21" fill="none" stroke="#5aa9ff" stroke-width="1.6"/></svg></div>
+<div class="core"><span class="cl">Core 4</span><span class="cv">5%</span><svg viewBox="0 0 120 26" preserveAspectRatio="none"><path d="M0,21 L30,16 L60,20 L90,17 L120,18" fill="none" stroke="#5aa9ff" stroke-width="1.6"/></svg></div>
+<div class="core"><span class="cl">Core 5</span><span class="cv">4%</span><svg viewBox="0 0 120 26" preserveAspectRatio="none"><path d="M0,22 L30,19 L60,15 L90,20 L120,17" fill="none" stroke="#5aa9ff" stroke-width="1.6"/></svg></div>
+</div>
+</section>
+<aside class="side"><h2>Details</h2>
+<div class="row"><span>Utilization</span><b>4.9%</b></div>
+<div class="row"><span>Speed</span><b>3.87 GHz</b></div>
+<div class="row"><span>Processes</span><b>270</b></div>
+<div class="row"><span>Threads</span><b>4568</b></div>
+<div class="row"><span>Handles</span><b>125588</b></div>
+<div class="row"><span>Base speed</span><b>2.50 GHz</b></div>
+<div class="row"><span>Sockets</span><b>1</b></div>
+<div class="row"><span>Cores</span><b>6</b></div>
+<div class="row"><span>Logical processors</span><b>12</b></div>
+<div class="row"><span>Virtualization</span><b>Enabled</b></div>
+<div class="row"><span>L1 cache</span><b>384 KB</b></div>
+<div class="row"><span>L2 cache</span><b>7.5 MB</b></div>
+<div class="row"><span>L3 cache</span><b>18 MB</b></div>
+<div class="row"><span>Up time</span><b>0:00:31:56</b></div>
+</aside>
+</div>
+</main></div>
+<div class="statusbar"><span>Processes: 270</span><span>Threads: 4568</span><span>Handles: 125588</span><span>Up time: 0:00:31:56</span><span class="sp"></span><span>collected in 5 ms · HyperTask: 0.7% CPU, 45.9 MB</span><span>🛡 Standard</span></div>
+</div></body></html>

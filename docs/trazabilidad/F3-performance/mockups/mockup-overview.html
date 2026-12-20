@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Mockup A — Overview mejorado</title>
+<style>
+*{box-sizing:border-box;margin:0}body{background:#0c0c0e;font-family:Segoe UI,Inter,Arial,sans-serif;color:#e8e8ea;width:1280px;height:800px;overflow:hidden}
+.win{background:#141416;height:100%;display:flex;flex-direction:column}
+.titlebar{height:38px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid #232428;font-size:14px;font-weight:600}
+.titlebar .sp{flex:1}.titlebar .wbtn{color:#9a9aa2;font-size:13px;margin-left:14px}
+.body{flex:1;display:flex;min-height:0}
+.rail{width:190px;border-right:1px solid #232428;padding:14px 10px;display:flex;flex-direction:column;gap:4px}
+.rail .it{padding:9px 12px;border-radius:8px;color:#c9c9cf;font-size:14px;display:flex;gap:10px;align-items:center}
+.rail .it.sel{background:#22232a;color:#fff;box-shadow:inset 3px 0 0 #ff6a1a}
+main{flex:1;padding:14px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);gap:12px}
+.card{background:#191a1f;border:1px solid #26282e;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;min-height:0}
+.card.sel{border-color:#4da3ff;box-shadow:0 0 0 1px #4da3ff33}
+.k{font-size:11px;letter-spacing:.08em;color:#9a9aa2;text-transform:uppercase}
+.head{display:flex;justify-content:space-between;align-items:flex-start}
+.name{font-size:13.5px;margin-top:3px;white-space:nowrap;overflow:hidden}
+.big{font-size:26px;font-weight:600}
+.sub{font-size:11.5px;color:#8f8f98;margin-top:2px}
+.badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:20px;background:#123524;color:#4ade80;margin-left:8px;vertical-align:2px}
+.chart{flex:1;margin-top:8px;min-height:0}
+svg{width:100%;height:100%;display:block}
+.statusbar{height:26px;border-top:1px solid #232428;display:flex;align-items:center;padding:0 12px;font-size:11.5px;color:#9a9aa2;gap:22px}
+.statusbar .sp{flex:1}
+.blu{color:#5aa9ff}.pur{color:#b18cff}.grn{color:#3ddc84}.org{color:#ffb04d}.pnk{color:#ff7ab0}
+</style></head><body><div class="win">
+<div class="titlebar"><span style="color:#ff6a1a">▣</span> hypertask <span class="sp"></span><span class="wbtn">▢ ▣ 🛡 — ▢ ✕</span></div>
+<div class="body">
+<nav class="rail">
+<div class="it">⌁ Processes</div><div class="it sel">◔ Performance</div><div class="it">🚀 Startup apps</div><div class="it">▦ Services</div><div class="it">⛓ Connections</div><div class="it">🌡 Sensors</div>
+</nav>
+<main>
+<section class="card sel"><div class="head"><div><div class="k">CPU</div><div class="name">12th Gen Intel(R) Core(TM) i5-12400F</div><div class="sub">3.87 GHz · 270 processes · 12 logical</div></div><div class="big blu">4.9%</div></div>
+<div class="chart"><svg viewBox="0 0 500 90" preserveAspectRatio="none"><g stroke="#2a2c33"><path d="M0 22H500M0 45H500M0 68H500"/></g><path d="M0,78 L40,76 L70,66 L95,74 L130,62 L160,72 L200,68 L240,74 L280,64 L320,70 L360,66 L400,72 L450,68 L500,70 L500,90 L0,90 Z" fill="#5aa9ff22"/><path d="M0,78 L40,76 L70,66 L95,74 L130,62 L160,72 L200,68 L240,74 L280,64 L320,70 L360,66 L400,72 L450,68 L500,70" fill="none" stroke="#5aa9ff" stroke-width="2"/></svg></div></section>
+<section class="card"><div class="head"><div><div class="k">Memory</div><div class="name">32.00 GB</div><div class="sub">Committed 14.2 GB · Cached 3.1 GB · Available 19.7 GB</div></div><div class="big pur">12.1 / 31.8 GB</div></div>
+<div class="chart"><svg viewBox="0 0 500 90" preserveAspectRatio="none"><g stroke="#2a2c33"><path d="M0 22H500M0 45H500M0 68H500"/></g><path d="M0,38 L500,36 L500,90 L0,90Z" fill="#b18cff26"/><path d="M0,38 L500,36" stroke="#b18cff" stroke-width="2"/></svg></div></section>
+<section class="card"><div class="head"><div><div class="k">Disk 0 (E:) <span class="badge">Healthy</span></div><div class="name">ST1000DM010-2EP101</div><div class="sub">HDD · Read 0 KB/s · Write 0 KB/s · Resp —</div></div><div class="big grn">0.0%</div></div>
+<div class="chart"><svg viewBox="0 0 500 90" preserveAspectRatio="none"><g stroke="#2a2c33"><path d="M0 22H500M0 45H500M0 68H500"/></g><path d="M0,88 L500,88" stroke="#3ddc84" stroke-width="2"/></svg></div></section>
+<section class="card"><div class="head"><div><div class="k">Disk 2 (C: D:) <span class="badge">Healthy</span></div><div class="name">HP SSD EX900 500GB</div><div class="sub">SSD · Read 118 KB/s · Write 44 KB/s · Resp 0.4 ms</div></div><div class="big grn">0.1%</div></div>
+<div class="chart"><svg viewBox="0 0 500 90" preserveAspectRatio="none"><g stroke="#2a2c33"><path d="M0 22H500M0 45H500M0 68H500"/></g><path d="M0,86 L120,85 L180,82 L260,86 L340,84 L420,86 L500,85 L500,90 L0,90Z" fill="#3ddc8422"/><path d="M0,86 L120,85 L180,82 L260,86 L340,84 L420,86 L500,85" fill="none" stroke="#3ddc84" stroke-width="2"/></svg></div></section>
+<section class="card"><div class="head"><div><div class="k">Network</div><div class="name">Ethernet</div><div class="sub">Down 121 Kbps · Up 76 Kbps · Link 1 Gbps</div></div><div class="big org">197 Kbps</div></div>
+<div class="chart"><svg viewBox="0 0 500 90" preserveAspectRatio="none"><g stroke="#2a2c33"><path d="M0 22H500M0 45H500M0 68H500"/></g><text x="4" y="16" fill="#8f8f98" font-size="11">1 Mbps</text><path d="M0,84 L60,80 L90,26 L120,78 L170,82 L210,38 L250,80 L290,84 L330,48 L370,82 L420,60 L460,84 L500,80 L500,90 L0,90Z" fill="#ffb04d1e"/><path d="M0,84 L60,80 L90,26 L120,78 L170,82 L210,38 L250,80 L290,84 L330,48 L370,82 L420,60 L460,84 L500,80" fill="none" stroke="#ffb04d" stroke-width="2"/></svg></div></section>
+<section class="card"><div class="head"><div><div class="k">GPU</div><div class="name">NVIDIA GeForce RTX 3070</div><div class="sub">VRAM 1.2 / 8.0 GB · Shared 0.3 GB · Driver 566.36</div></div><div class="big pnk">2.2%</div></div>
+<div class="chart"><svg viewBox="0 0 500 90" preserveAspectRatio="none"><g stroke="#2a2c33"><path d="M0 22H500M0 45H500M0 68H500"/></g><path d="M0,84 L150,80 L300,84 L500,82 L500,90 L0,90Z" fill="#ff7ab01e"/><path d="M0,84 L150,80 L300,84 L500,82" fill="none" stroke="#ff7ab0" stroke-width="2"/></svg></div></section>
+</main></div>
+<div class="statusbar"><span>Processes: 270</span><span>Threads: 4568</span><span>Handles: 125588</span><span>Up time: 0:00:31:56</span><span class="sp"></span><span>collected in 5 ms · HyperTask: 0.7% CPU, 45.9 MB</span><span>🛡 Standard</span></div>
+</div></body></html>

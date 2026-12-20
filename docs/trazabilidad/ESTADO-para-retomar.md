@@ -1,0 +1,20 @@
+# Estado para retomar · HyperTask
+
+**Al abrir una sesión:** leer este archivo y decirle a Dithmar qué cambió y qué falta (AGENTS §2).
+
+## Vigente (2026-12-20)
+
+- **Proyecto levantado.** Fork: `dithmarpatpar300-lgtm/hypertask` ← `gelenmedya/hypertask`. Remotos aquí: `origin` = fork (push), `upstream` = original (solo lectura).
+- **Línea base: v0.3.0** (`132f299`), la última release estable de upstream. `main` = `dev` = ese commit al levantar.
+- **Metodología instalada** (desde Registro HIS, adaptada): `AGENTS.md` (reescrito: reglas upstream §5 + operación §1–4, 6–9), `docs/operacion/` (AGENTES, flujo, priorización, pruebas, skills, encargos, versión-kit, muse-ember), agentes en `.opencode/agent/` (7 roles, todos Muse-Ember 1.1), skills en `.opencode/skills/` (3, adaptadas), `.env.example`, `scripts/preparar-lab.ps1` y `scripts/probar.ps1`, laboratorio en `D:\HyperTask-tmp\`.
+- **Verificado al levantar:** fork creado y clonado, `dev` creado y subido, etiqueta `v0.3.0` presente en el fork. Batería (`probar.ps1`) **no verificada**: al levantar se intentó y quedó colgada >40 min en `Updating git repository` de las dependencias (cargo sin avance, se cortó a mano; también con `--offline` faltan los checkouts de `rustyfiles`). No se tocó código; corre como línea base en la primera tarea, con red disponible.
+
+## Qué falta / siguiente paso
+
+1. Primera tarea de código sobre `dev` (una orden al Codificador, con su clase y riesgo declarados).
+2. Antes de trabajar algo con nombre propio: revisar issues/PRs del fork y de upstream (`gh pr list`) para no duplicar.
+3. Correr `scripts\probar.ps1` como línea base verde de `dev` al empezar lo primero.
+
+## Cómo se trabaja desde aquí
+
+`AGENTS.md` manda. En corto: el orquestador clasifica y reparte; las sesiones especialistas planifican; el **Codificador** es el único que escribe código; la **Auditoría** valida por riesgo y al cierre de versión es puerta obligatoria hacia `main`; commit solo el orquestador, en `dev`; `main` solo por avance rápido a pedido de Dithmar.

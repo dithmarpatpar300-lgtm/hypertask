@@ -229,6 +229,9 @@ pub struct TaskManager {
     hot: [Hot; 5],
     /// The Performance panel shown open (full width, with details).
     expanded: Option<Device>,
+    /// The opened panel's span choice: false shows its minute, true its retained hour. Reset whenever a panel
+    /// is opened or toggled, so a new panel never inherits the previous one's span.
+    panel_hour: bool,
     /// The opened panel's hour, built with the readings once per sample.
     hour: Option<perf::Hour>,
     perf_focus: FocusHandle,
@@ -515,6 +518,7 @@ impl TaskManager {
             strip_caches: Tile::ALL.iter().map(|t| (*t, PathCache::default())).collect(),
             hot: Default::default(),
             expanded: None,
+            panel_hour: false,
             hour: None,
             perf_focus: cx.focus_handle(),
             paused: false,
@@ -899,6 +903,7 @@ impl TaskManager {
     /// The Performance page with the device's panel open.
     pub fn open_device(&mut self, device: Device, window: &mut Window, cx: &mut Context<Self>) {
         self.expanded = Some(device);
+        self.panel_hour = false;
         self.hour = perf::Hour::of(&self.histories, device);
         self.open(Page::Performance, window, cx);
     }
@@ -917,9 +922,17 @@ impl TaskManager {
 
     pub fn toggle_panel(&mut self, device: Device, window: &mut Window, cx: &mut Context<Self>) {
         self.expanded = (self.expanded != Some(device)).then_some(device);
+        self.panel_hour = false;
         self.hour = self.expanded.and_then(|d| perf::Hour::of(&self.histories, d));
         // Esc closes the open panel: the page needs the keyboard focus for that
         window.focus(&self.perf_focus, cx);
+        cx.notify();
+    }
+
+    /// The opened panel's span toggle (`1 minute` / `1 hour` pills): the hour is already built with the
+    /// readings, so this only records the choice and redraws.
+    pub fn set_panel_hour(&mut self, hour: bool, cx: &mut Context<Self>) {
+        self.panel_hour = hour;
         cx.notify();
     }
 
@@ -1358,6 +1371,8 @@ impl Render for TaskManager {
                     hardware: self.hardware.as_deref(),
                     snap: self.last.as_deref(),
                     expanded: self.expanded,
+                    use_hour: self.panel_hour,
+                    cores: &self.histories.cores,
                     hour: self.hour.as_ref(),
                     first_data,
                     sheen: crate::skeleton::phase_now(motion),

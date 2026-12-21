@@ -50,6 +50,13 @@ pub fn card_gpu() -> &'static str {
 pub fn no_data() -> &'static str {
     t!("No data")
 }
+/// The expanded panel's span toggle: the minute every panel shows, and the retained hour behind it.
+pub fn one_minute() -> &'static str {
+    t!("1 minute")
+}
+pub fn one_hour() -> &'static str {
+    t!("1 hour")
+}
 pub fn cpu_frequency() -> &'static str {
     t!("Speed")
 }

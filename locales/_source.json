@@ -1984,5 +1984,17 @@
   "key": "The numbers and the rows stand still until you press it again",
   "tr": "The numbers and the rows stand still until you press it again",
   "en": "The numbers and the rows stand still until you press it again"
+ },
+ {
+  "id": "983277c4",
+  "key": "1 minute",
+  "tr": "1 minute",
+  "en": "1 minute"
+ },
+ {
+  "id": "0c43fb4a",
+  "key": "1 hour",
+  "tr": "1 hour",
+  "en": "1 hour"
  }
 ]

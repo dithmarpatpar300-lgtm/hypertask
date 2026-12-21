@@ -11,7 +11,7 @@ use gpui_kit::*;
 
 use crate::app::{Device, TaskManager, device_color, device_label, devices};
 use crate::chart::flow::Drawing;
-use crate::chart::sparkline::{PathCache, Series, Shape, sparkline};
+use crate::chart::sparkline::{PathCache, Series, Shape, columns, sparkline};
 use crate::empty::{self, Body};
 use crate::format;
 use crate::history::{Histories, RETAINED, Reading};
@@ -37,6 +37,10 @@ pub struct PerfState<'a> {
     pub hardware: Option<&'a Hardware>,
     pub snap: Option<&'a Snapshot>,
     pub expanded: Option<Device>,
+    /// The opened panel's span choice from its `1 minute` / `1 hour` toggle: false draws the minute.
+    pub use_hour: bool,
+    /// Each logical processor's retained load, for the opened CPU panel's per-core mini charts.
+    pub cores: &'a [crate::history::History],
     /// How the wait for the first snapshot looks (`empty::layout`): nothing yet, a skeleton, or a stall.
     pub first_data: Body,
     /// Where the skeleton's sheen is, `None` with animations off.
@@ -294,6 +298,19 @@ fn subline(device: Device, snap: Option<&Snapshot>, hw: Option<&Hardware>) -> Op
     }
 }
 
+/// Whether a panel draws its retained hour instead of its minute: only the panel that is open, only when the
+/// span toggle asks for the hour, and only with that same device's hour built. Pure so the choice can be
+/// tested without a window.
+fn chart_is_hour(expanded: bool, use_hour: bool, hour_device: Option<Device>, device: Device) -> bool {
+    expanded && use_hour && hour_device == Some(device)
+}
+
+/// One logical core's last minute as a mini chart's series: a percent scale, one point a second over the
+/// minute, so the cheap `columns` chart needs no cache and no thinning.
+fn core_series(values: Vec<f32>) -> Series {
+    Series { values, max: 100.0, span: 60, bucket: 1 }
+}
+
 fn panels(s: &PerfState, look: &Look) -> Vec<Panel> {
     devices(s.snap)
     .into_iter()
@@ -303,6 +320,10 @@ fn panels(s: &PerfState, look: &Look) -> Vec<Panel> {
             chart: None,
             fmt: format::percent,
         });
+        // The span toggle exists only on the structured panels (Cpu/Disk/Network); Memory and GPU have no
+        // toggle, so they keep drawing their hour while open, exactly as they did before the toggle existed.
+        let use_hour = s.use_hour || matches!(device, Device::Memory | Device::Gpu);
+        let is_hour = chart_is_hour(s.expanded == Some(device), use_hour, s.hour.map(|h| h.device), device);
         Panel {
             device,
             label: device_label(device, s.snap),
@@ -312,12 +333,14 @@ fn panels(s: &PerfState, look: &Look) -> Vec<Panel> {
                 _ => r.value,
             },
             color: device_color(device, &look.metrics),
-            // an opened panel shows the whole retained hour (built once per sample, `Hour`); every other the minute
-            chart: match s.hour {
-                Some(h) if s.expanded == Some(device) && h.device == device => Some(h.series.clone()),
+            // an opened panel on its hour span shows the whole retained hour (built once per sample,
+            // `Hour`); every other panel — collapsed, or on its minute span — shows the minute
+            chart: match (is_hour, s.hour) {
+                (true, Some(h)) => Some(h.series.clone()),
                 _ => r.chart,
             },
-            seconds: s.hour.filter(|h| s.expanded == Some(device) && h.device == device).map(|h| h.seconds.clone()),
+            // the tooltip names every second behind a thinned hour; a minute chart's own values are every second
+            seconds: if is_hour { s.hour.map(|h| h.seconds.clone()) } else { None },
             cache: s.caches.get(&device).cloned().unwrap_or_default(),
             fmt: r.fmt,
             subtitle: s.hardware.and_then(|hw| subtitle(device, hw)),
@@ -483,6 +506,7 @@ fn panel(p: Panel, expanded: bool, s: &PerfState, look: &Look, cx: &mut Context<
         if structured {
             let column = |lines: &[String]| {
                 v_flex()
+                    .flex_1()
                     .gap_1()
                     .children(
                         lines
@@ -494,6 +518,7 @@ fn panel(p: Panel, expanded: bool, s: &PerfState, look: &Look, cx: &mut Context<
             };
             Some(
                 h_flex()
+                    .items_start()
                     .flex_wrap()
                     .gap_x_6()
                     .gap_y_1()
@@ -515,6 +540,80 @@ fn panel(p: Panel, expanded: bool, s: &PerfState, look: &Look, cx: &mut Context<
                     .into_any_element(),
             )
         }
+    } else {
+        None
+    };
+    // The span toggle, only on a structured panel while open: the minute is what every panel drew until
+    // now, and the hour is already retained, so switching spans is only a choice of series. The pills stop
+    // the click from reaching the panel, which would collapse it (the strip's corner-arrow pattern).
+    let span_el = if expanded && structured {
+        Some(
+            h_flex()
+                .gap_2()
+                .child(
+                    div()
+                        .id(("perf-span-minute", device.id()))
+                        .rounded_full()
+                        .px_3()
+                        .py_1()
+                        .border_1()
+                        .border_color(pal.border)
+                        .cursor_pointer()
+                        .when(!s.use_hour, |el| el.bg(pal.selection))
+                        .text_xs()
+                        .text_color(if s.use_hour { pal.text_tertiary } else { pal.text })
+                        .child(text::one_minute())
+                        .on_click(cx.listener(move |this, _, _window, cx| {
+                            cx.stop_propagation();
+                            this.set_panel_hour(false, cx);
+                        })),
+                )
+                .child(
+                    div()
+                        .id(("perf-span-hour", device.id()))
+                        .rounded_full()
+                        .px_3()
+                        .py_1()
+                        .border_1()
+                        .border_color(pal.border)
+                        .cursor_pointer()
+                        .when(s.use_hour, |el| el.bg(pal.selection))
+                        .text_xs()
+                        .text_color(if s.use_hour { pal.text } else { pal.text_tertiary })
+                        .child(text::one_hour())
+                        .on_click(cx.listener(move |this, _, _window, cx| {
+                            cx.stop_propagation();
+                            this.set_panel_hour(true, cx);
+                        })),
+                )
+                .into_any_element(),
+        )
+    } else {
+        None
+    };
+    // One mini chart per logical processor on the open CPU panel, under its details: the cheap `columns`
+    // chart (quads, no cache) is enough at this size, and the last minute is all a mini needs to show.
+    let cores_el = if expanded && device == Device::Cpu && !s.cores.is_empty() {
+        Some(
+            h_flex()
+                .flex_wrap()
+                .gap_2()
+                .children(s.cores.iter().enumerate().map(|(i, core)| {
+                    let value = core.last().map_or_else(|| text::NO_VALUE.to_string(), format::percent);
+                    v_flex()
+                        .w(px(110.))
+                        .gap_1()
+                        .child(
+                            h_flex()
+                                .justify_between()
+                                .child(div().text_xs().text_color(pal.text_secondary).child(format!("Core {i}")))
+                                .child(div().text_xs().text_color(p.color).child(value)),
+                        )
+                        .child(div().h(px(28.)).child(columns(Arc::new(core_series(core.last_n(60))), p.color)))
+                        .into_any_element()
+                }))
+                .into_any_element(),
+        )
     } else {
         None
     };
@@ -566,8 +665,10 @@ fn panel(p: Panel, expanded: bool, s: &PerfState, look: &Look, cx: &mut Context<
                 )
                 .child(div().text_2xl().text_color(value_color).child(p.value)),
         )
+        .when_some(span_el, |el, span| el.child(span))
         .child(body)
         .when_some(details_el, |el, details| el.child(details))
+        .when_some(cores_el, |el, cores| el.child(cores))
         .on_click(cx.listener(move |this, _, window, cx| this.toggle_panel(device, window, cx)))
         .into_any_element()
 }
@@ -609,7 +710,11 @@ pub fn render(
 
 #[cfg(test)]
 mod tests {
-    use super::{PANEL_WIDTH_PX, RETAINED, cpu_subline, decimated, disk_badge, disk_subline, network_subline, padded};
+    use super::{
+        PANEL_WIDTH_PX, RETAINED, chart_is_hour, core_series, cpu_subline, decimated, disk_badge, disk_subline,
+        network_subline, padded,
+    };
+    use crate::app::Device;
     use crate::history::POINTS;
 
     #[test]
@@ -711,6 +816,27 @@ mod tests {
         );
         assert_eq!(network_subline(None, Some(500_000), None), Some("Sent 4.0 Mbps".to_string()));
         assert_eq!(network_subline(None, None, None), None);
+    }
+
+    #[test]
+    fn the_hour_is_drawn_only_when_open_asked_for_and_built_for_that_device() {
+        assert!(chart_is_hour(true, true, Some(Device::Cpu), Device::Cpu));
+        assert!(chart_is_hour(true, true, Some(Device::Disk(2)), Device::Disk(2)));
+        // the minute span, a collapsed panel, no hour built, and another device's hour all draw the minute
+        assert!(!chart_is_hour(true, false, Some(Device::Cpu), Device::Cpu));
+        assert!(!chart_is_hour(false, true, Some(Device::Cpu), Device::Cpu));
+        assert!(!chart_is_hour(true, true, None, Device::Cpu));
+        assert!(!chart_is_hour(true, true, Some(Device::Cpu), Device::Network));
+    }
+
+    #[test]
+    fn a_core_series_is_one_minute_on_a_percent_scale() {
+        let s = core_series(vec![0.0, 50.0, 100.0]);
+        assert_eq!(s.values, vec![0.0, 50.0, 100.0]);
+        assert_eq!(s.max, 100.0);
+        assert_eq!(s.span, 60);
+        assert_eq!(s.bucket, 1);
+        assert_eq!(core_series(Vec::new()).values, Vec::<f32>::new());
     }
 
     #[test]
